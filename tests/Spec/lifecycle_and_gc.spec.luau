@@ -469,5 +469,41 @@ do
 	liveSource:Destroy()
 end
 
+-- Rewire the same live graph repeatedly. Writes to retired branches must
+-- neither recompute the selector nor schedule a second effect.
+do
+	local F = load()
+	local index = F.source(1)
+	local branches = {}
+	for i = 1, 128 do branches[i] = F.source(i) end
+	local reads, runs, cleanups, observed = 0, 0, 0, 0
+	local selected = F.computed(function()
+		reads += 1
+		return branches[index:Get()]:Get()
+	end)
+	local effect = F.effect(function()
+		observed = selected:Get()
+		runs += 1
+		return function() cleanups += 1 end
+	end)
+	for i = 1, 4096 do
+		local old = index:Get()
+		local nextIndex = old % #branches + 1
+		index:Set(nextIndex)
+		branches[old]:Set(-i)
+		assert(observed == branches[nextIndex]:Get() and reads == i + 1 and runs == reads)
+		assert(cleanups == i)
+	end
+	effect:Destroy()
+	selected:Destroy()
+	index:Set(2)
+	for _, branch in branches do
+		branch:Set(0)
+		branch:Destroy()
+	end
+	assert(runs == 4097 and cleanups == runs and reads == runs)
+	index:Destroy()
+end
+
 finished()
 print("lifecycle and gc spec passed")
