@@ -212,6 +212,25 @@ do
 		"strict LIFO scope teardown"
 	)
 
+	-- Engine objects throw on members they lack, as RBXScriptConnection does for Destroy.
+	local disconnected = 0
+	local connection = newproxy(true)
+	getmetatable(connection :: any).__index = function(_, name)
+		if name == "Disconnect" then
+			return function(self)
+				assert(self == connection, "called as a method")
+				disconnected += 1
+			end
+		end
+		error(`{name} is not a valid member of RBXScriptConnection`)
+	end
+	local warned = #warnings
+	local engineScope = Fluere.scope(function(s)
+		s:Add(connection)
+	end)
+	engineScope:Destroy()
+	assert(disconnected == 1 and #warnings == warned, "engine connection disconnected without a warning")
+
 	-- Idempotent Destroy.
 	scope:Destroy()
 	assert(#log == 0, "second Destroy is no-op")

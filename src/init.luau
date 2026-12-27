@@ -597,18 +597,22 @@ local function effectNeedsRun(eff: any): boolean
 end
 
 -- Cleanup execution helpers (error-isolated, LIFO).
+-- A method of `item`, or nil. Engine objects throw on a missing member instead of
+-- returning nil: an RBXScriptConnection has Disconnect but no Destroy.
+local function methodOf(item: any, name: string): any
+	local ok, method = pcall(function()
+		return item[name]
+	end)
+	return if ok and type(method) == "function" then method else nil
+end
+
 local function invokeCleanup(item: any)
 	if type(item) == "function" then
 		item()
 	else
-		local destroy = item.Destroy
-		if type(destroy) == "function" then
-			destroy(item)
-		else
-			local disconnect = item.Disconnect
-			if type(disconnect) == "function" then
-				disconnect(item)
-			end
+		local cleanup = methodOf(item, "Destroy") or methodOf(item, "Disconnect")
+		if cleanup then
+			cleanup(item)
 		end
 	end
 end
@@ -991,19 +995,8 @@ local function validateCleanup(cleanup: any)
 	if t == "function" then
 		return
 	end
-	if t == "table" or t == "userdata" then
-		local okD, d = pcall(function()
-			return cleanup.Destroy
-		end)
-		if okD and type(d) == "function" then
-			return
-		end
-		local okC, c = pcall(function()
-			return cleanup.Disconnect
-		end)
-		if okC and type(c) == "function" then
-			return
-		end
+	if (t == "table" or t == "userdata") and (methodOf(cleanup, "Destroy") or methodOf(cleanup, "Disconnect")) then
+		return
 	end
 	error("Fluere: Scope:Add expects a function, Destroy-able, or Disconnect-able", 3)
 end
