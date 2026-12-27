@@ -1,0 +1,11 @@
+{
+  "name": "FluereTypecheck",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Fluere": { "$path": "../../src" },
+      "Valid": { "$path": "valid.luau" },
+      "Invalid": { "$path": "invalid.luau" }
+    }
+  }
+}
