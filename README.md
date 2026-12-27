@@ -7,7 +7,7 @@ Part of [Struere](https://github.com/struere), built to pair cleanly with
 [Purgare](https://github.com/struere/purgare) and
 [Nuntiare](https://github.com/struere/nuntiare).
 
-[Documentation & live demo](https://struere.github.io/fluere/)
+Release: [v0.1.0](https://github.com/struere/fluere/releases/tag/v0.1.0) · [Documentation & live demo](https://struere.github.io/fluere/)
 
 ## Quick start
 
@@ -110,7 +110,8 @@ print(initialLabel)
 
 ## Install
 
-Build from source with the tools pinned in `rokit.toml`:
+Download `Fluere.rbxm` from [the latest release](https://github.com/struere/fluere/releases/latest),
+or build it yourself with the tools pinned in `rokit.toml`:
 
 ```sh
 rokit install
