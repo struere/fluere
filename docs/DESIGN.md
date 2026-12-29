@@ -125,6 +125,41 @@ long chains where nothing has been read yet.
   random graphs with branches, cutoffs and errors, and compares every result with
   a plain recompute. It also checks that no computed runs twice in one update.
 
+## Native and lifecycle verification
+
+Public argument checks raise from the API entry point so callers get the
+same source location with `--!optimize 2` in both execution modes. A computed
+that destroys itself while running still gives its reader that run's result or
+error, and then keeps its last value.
+
+A check of an effect's dependencies can destroy one of them. The effect's list
+keeps a gap in its place until the effect next runs, because moving another
+dependency into the gap would hide it from the check.
+
+Weak-value tests leave the module alive while abandoning graphs after a
+successful pull, a failed pull, a reentrant flush, and a runaway flush. This
+covers the reusable stacks and both effect queues, including the queue that
+the runaway guard discards. Destroyed sources and computeds intentionally
+keep their last published value available through reads.
+
+A runaway effect loop is reported at the caller of the write, `batch`, `effect` or
+`flush` that started it. One that surfaces through a computed read has no location.
+
+Paired Lune timings against the previous source (three pinned processes per mode)
+were level for `Set` and interpreted code. Natively, a `Set` that runs an effect was
+about 3% slower. Effect creation varies too much between processes to compare.
+
+Tried and rejected, so they need not be tried again:
+
+- Copying `activeTrackIndex` and `activeSeen` into locals in `trackDep`, moving
+  its miss path into a second function, and localising the stack in
+  `propagate`: ties in both modes.
+- One shared write function for `Set`, `Update` and the `signal` setter: `Set` became
+  22% slower interpreted and 15% slower native, so it has its own copy.
+- Creating the module's stacks and queues empty instead of with
+  `table.create`: a bare import is about a microsecond cheaper, but the saving
+  disappears once a first graph is built.
+
 ## Benchmarks
 
 Measured with [benchmarks/bench.luau](../benchmarks/bench.luau) under Lune

@@ -2,6 +2,23 @@
 
 All notable changes to Fluere are documented here.
 
+## Unreleased
+
+- Report public validation errors at the caller, including invalid equality
+  functions passed to `signal` and invalid cleanup or effect arguments on scopes.
+- Fixed an effect that could stop updating for good when checking one of its
+  dependencies destroyed that dependency.
+- Verify caller locations, NaN cutoff, and queue and graph-stack reference cleanup
+  on source and minified builds in both interpreted and native Lune.
+- Report a runaway effect loop at the caller of the function that started it: `Set`,
+  `Update`, a `signal` setter, `batch`, `effect`, `Scope:Effect` or `flush`. One
+  started by a computed read has no source location.
+- Speed up the specs: the watchdog no longer holds each finished spec open for
+  five seconds under Lune 0.10.4.
+- Measured and rejected: caching `trackDep` upvalues in locals, splitting its
+  miss path, localising the propagation stack, and not preallocating the module
+  stacks and queues.
+
 ## 0.1.0 - 26 December 2026
 
 Initial release of Fluere, part of [Struere](https://github.com/struere).

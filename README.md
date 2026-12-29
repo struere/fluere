@@ -98,9 +98,9 @@ print(initialLabel)
     tracebacks so sibling effects and remaining cleanups always run.
   - `Fluere.batch` always restores batch depth and flushes pending updates even
     if the callback throws.
-- **Zero memory retention after `:Destroy()`.** Destroying a `Source`,
-  `Computed`, `Effect`, or `Scope` unlinks all upstream and downstream edges and
-  clears closure references so garbage collection reclaims everything cleanly.
+- **Lifecycle cleanup.** Destroying a `Source`, `Computed`, `Effect`, or
+  `Scope` unlinks its graph edges and clears callback references. Sources and
+  computeds continue to return their last published value.
 - **Owned by scopes.** Effects, computeds and nested scopes created inside a
   `Fluere.scope` or effect are destroyed with it.
 - **Zero dependencies, native Luau.** Single-file `--!native` + `--!optimize 2`
