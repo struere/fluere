@@ -17,7 +17,7 @@ local Fluere = require(ReplicatedStorage.Fluere)
 
 | Member | Meaning |
 | --- | --- |
-| `Fluere.VERSION` | Version string (e.g. `"0.1.0"`). |
+| `Fluere.VERSION` | Version string (e.g. `"0.1.1"`). |
 | `Fluere.source(initial, equals?)` | Creates a reactive `Source<T>`. |
 | `Fluere.signal(initial, equals?)` | Creates an ergonomic `(() -> T, (T) -> ())` getter/setter pair. |
 | `Fluere.computed(fn, equals?)` | Creates a lazy, memoized `Computed<T>`. |

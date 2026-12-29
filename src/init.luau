@@ -23,7 +23,7 @@
 --     keep their last value readable); Purgare-compatible handles throughout.
 
 local Fluere = {}
-Fluere.VERSION = "0.1.0"
+Fluere.VERSION = "0.1.1"
 
 local hasDebugTraceback = type(debug) == "table" and type(debug.traceback) == "function"
 local warnFn: (...any) -> () = if type(warn) == "function" then warn else print

@@ -7,7 +7,7 @@ Part of [Struere](https://github.com/struere), built to pair cleanly with
 [Purgare](https://github.com/struere/purgare) and
 [Nuntiare](https://github.com/struere/nuntiare).
 
-Release: [v0.1.0](https://github.com/struere/fluere/releases/tag/v0.1.0) · [Documentation & live demo](https://struere.github.io/fluere/)
+Release: [v0.1.1](https://github.com/struere/fluere/releases/tag/v0.1.1) · [Documentation & live demo](https://struere.github.io/fluere/)
 
 ## Quick start
 

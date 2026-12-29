@@ -2,7 +2,7 @@
 
 All notable changes to Fluere are documented here.
 
-## Unreleased
+## 0.1.1 - 29 December 2026
 
 - Report public validation errors at the caller, including invalid equality
   functions passed to `signal` and invalid cleanup or effect arguments on scopes.
