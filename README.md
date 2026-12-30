@@ -119,10 +119,11 @@ lune run tools/verify.luau   # checks everything, then writes both models to bui
 ```
 
 This produces:
-- `build/Fluere.rbxm`: minified, with `--!native` and Luau types kept.
+- `build/Fluere.rbxm`: minified, with `--!native` and the Luau types kept.
 - `build/Fluere-source.rbxm`: readable source.
 
-Place the model in `ReplicatedStorage` under the name `Fluere`.
+Put it in `ReplicatedStorage` (or anywhere both sides can require it) under the
+name `Fluere`.
 
 ## Documentation
 
@@ -132,14 +133,14 @@ Place the model in `ReplicatedStorage` under the name `Fluere`.
 
 ## Development
 
-The toolchain is pinned in `rokit.toml` (`rokit install`). Run the same release
-verification gate CI runs:
+The tools are pinned in `rokit.toml` (`rokit install`). Run the same release
+gate CI runs:
 
 ```sh
 lune run tools/verify.luau
 ```
 
-Run benchmarks:
+### Benchmarks
 
 ```sh
 lune run benchmarks/bench.luau

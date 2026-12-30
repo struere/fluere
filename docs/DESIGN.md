@@ -1,4 +1,4 @@
-# Fluere Design & Architecture
+# Fluere design
 
 Fluere is a single-file, zero-dependency reactive state graph (`src/init.luau`)
 built for [Struere](https://github.com/struere) and designed to pair cleanly
