@@ -94,7 +94,14 @@ Effects and nested scopes store their parent scope pointer and slot index
 in O(1) (preserving strict LIFO order and freeing it immediately for GC) and
 compacts the scope array in place once `dead >= 16` and `dead * 2 >= len`.
 
-### 6. Where Depth Is Limited
+### 6. Field Names Chosen by Hash Slot
+
+`_subsCount` and `_isEqual` are named so that no method of a source [shares a hash slot](https://github.com/struere/discere/blob/main/docs/FINDINGS.md#keep-method-names-out-of-a-crowded-hash-slot)
+with two fields. Ordering the constructors so that shared fields sit in matching slots across sources,
+computeds and effects was tried too. It gained 5% native on `dynamic_branch_switch`, 2% on
+`diamond_1x2x1` and nothing measurable elsewhere, so the readable order stayed.
+
+### 7. Where Depth Is Limited
 Marking and checking are iterative, so updating a settled chain works at any
 depth. Evaluation is not: a computed's function calls the next one's `:Get()`.
 Each level needs a `pcall`, and Luau allows about 200 of those nested. Fluere

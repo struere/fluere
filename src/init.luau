@@ -92,15 +92,15 @@ local function addSub(producer: any, sub: any)
 		subs = table.create(4)
 		producer._subs = subs
 	end
-	local len = producer._subsLen + 1
+	local len = producer._subsCount + 1
 	subs[len] = sub
-	producer._subsLen = len
+	producer._subsCount = len
 
 	local index = producer._subIndex
 	if index then
 		index[sub] = len
 	elseif len >= SUB_INDEX_THRESHOLD then
-		local map: { [any]: number } = table.create(len) :: any
+		local map: { [any]: number } = {}
 		for i = 1, len do
 			map[subs[i]] = i
 		end
@@ -113,7 +113,7 @@ local function removeSub(producer: any, sub: any)
 	if not subs then
 		return
 	end
-	local len = producer._subsLen
+	local len = producer._subsCount
 	if len == 0 then
 		return
 	end
@@ -146,7 +146,7 @@ local function removeSub(producer: any, sub: any)
 		end
 	end
 	subs[len] = nil
-	producer._subsLen = len - 1
+	producer._subsCount = len - 1
 end
 
 -- Removes `producer` from `sub._deps` when `producer:Destroy()` is called.
@@ -210,9 +210,9 @@ local function unlinkAllSubs(producer: any)
 	if not subs then
 		return
 	end
-	local len = producer._subsLen
+	local len = producer._subsCount
 	producer._subs = false
-	producer._subsLen = 0
+	producer._subsCount = 0
 	producer._subIndex = false
 	for i = 1, len do
 		local sub = subs[i]
@@ -267,7 +267,7 @@ local function trackDep(producer: any): number
 				end
 			end
 		else
-			local seen: { [any]: number } = table.create(activeTrackIndex) :: any
+			local seen: { [any]: number } = {}
 			for i = 1, activeTrackIndex do
 				local d = deps[i]
 				if d then
@@ -384,7 +384,7 @@ end
 -- and schedules affected Effects onto pendingQueue.
 local function propagate(source: any)
 	local subs = source._subs
-	local subsLen = source._subsLen
+	local subsLen = source._subsCount
 	if not subs or subsLen == 0 then
 		return
 	end
@@ -400,7 +400,7 @@ local function propagate(source: any)
 				schedule(sub, nextFlags)
 			elseif state ~= FLAG_DIRTY then
 				sub._flags = nextFlags
-				if state == FLAG_CLEAN and sub._subsLen > 0 then
+				if state == FLAG_CLEAN and sub._subsCount > 0 then
 					top += 1
 					propStack[top] = sub
 				end
@@ -414,7 +414,7 @@ local function propagate(source: any)
 		top -= 1
 
 		local childSubs = node._subs
-		local childLen = node._subsLen
+		local childLen = node._subsCount
 		for i = 1, childLen do
 			local sub = childSubs[i]
 			local flags = sub._flags
@@ -424,7 +424,7 @@ local function propagate(source: any)
 					schedule(sub, if clean then bit32.bor(flags, FLAG_CHECK) else flags)
 				elseif clean then
 					sub._flags = bit32.bor(flags, FLAG_CHECK)
-					if sub._subsLen > 0 then
+					if sub._subsCount > 0 then
 						top += 1
 						propStack[top] = sub
 					end
@@ -468,7 +468,7 @@ local function evaluate(node: any)
 		local prev = node._value
 		local changed = true
 		if node._version ~= 0 and not hadError then
-			local eq = node._equals
+			local eq = node._isEqual
 			if eq then
 				local eqOk, equal = pcall(eq, prev, result)
 				if eqOk then
@@ -599,12 +599,14 @@ local function effectNeedsRun(eff: any): boolean
 end
 
 -- Cleanup execution helpers (error-isolated, LIFO).
+local function readMember(item: any, name: string): any
+	return item[name]
+end
+
 -- A method of `item`, or nil. Engine objects throw on a missing member instead of
 -- returning nil: an RBXScriptConnection has Disconnect but no Destroy.
 local function methodOf(item: any, name: string): any
-	local ok, method = pcall(function()
-		return item[name]
-	end)
+	local ok, method = pcall(readMember, item, name)
 	return if ok and type(method) == "function" then method else nil
 end
 
@@ -729,7 +731,7 @@ local function runEffect(eff: any)
 			list = table.create(2)
 			eff._cleanups = list
 		end
-		list[#list + 1] = result
+		table.insert(list, result)
 	end
 end
 
@@ -794,7 +796,7 @@ local function write(src: any, value: any): string?
 		return nil
 	end
 	local prev = src._value
-	local eq = src._equals
+	local eq = src._isEqual
 	if eq then
 		if eq(prev, value) then
 			return nil
@@ -816,7 +818,7 @@ function SourceMT:Set(value: any)
 		return
 	end
 	local prev = self._value
-	local eq = self._equals
+	local eq = self._isEqual
 	if eq then
 		if eq(prev, value) then
 			return
@@ -867,7 +869,7 @@ function SourceMT:Destroy()
 		return
 	end
 	self._flags = FLAG_DESTROYED
-	self._equals = false
+	self._isEqual = false
 	unlinkAllSubs(self)
 end
 
@@ -934,7 +936,7 @@ function ComputedMT:Destroy()
 		detachFromScope(parent, self)
 	end
 	self._fn = false
-	self._equals = false
+	self._isEqual = false
 	self._error = false
 	unlinkAllDeps(self)
 	unlinkAllSubs(self)
@@ -1064,7 +1066,7 @@ local function adopt(node: any)
 			list = table.create(2)
 			owner._cleanups = list
 		end
-		list[#list + 1] = node
+		table.insert(list, node)
 	elseif not owner._destroyed then
 		attachToScope(owner, node)
 	end
@@ -1169,15 +1171,17 @@ end
 
 -- Public constructors & utilities.
 
+-- Field names matter here: a method whose name shares a hash slot with two or more fields
+-- is slower to call. Check a change with tools/slots.luau in struere/discere.
 local function createSource(initial: any, equals: any): any
 	return setmetatable({
 		_kind = KIND_SOURCE,
 		_flags = FLAG_CLEAN,
 		_value = initial,
 		_version = 1,
-		_equals = if equals ~= nil then equals else false,
+		_isEqual = if equals ~= nil then equals else false,
 		_subs = false,
-		_subsLen = 0,
+		_subsCount = 0,
 		_subIndex = false,
 	}, SourceMT)
 end
@@ -1223,13 +1227,13 @@ function Fluere.computed(fn: () -> any, equals: any): any
 		_error = false,
 		_version = 0,
 		_fn = fn,
-		_equals = if equals ~= nil then equals else false,
+		_isEqual = if equals ~= nil then equals else false,
 		_deps = false,
 		_depVers = false,
 		_depsLen = 0,
 		_hasDeadDep = false,
 		_subs = false,
-		_subsLen = 0,
+		_subsCount = 0,
 		_subIndex = false,
 		_parent = false,
 		_parentSlot = 0,
@@ -1267,7 +1271,7 @@ function Fluere.onCleanup(fn: () -> ())
 			list = table.create(2)
 			owner._cleanups = list
 		end
-		list[#list + 1] = fn
+		table.insert(list, fn)
 	elseif owner._kind == KIND_SCOPE then
 		if owner._destroyed then
 			invokeCleanupSafe(fn)

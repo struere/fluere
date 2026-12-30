@@ -2,6 +2,15 @@
 
 All notable changes to Fluere are documented here.
 
+## Unreleased
+
+- Renamed two private fields so that `Set` and `Update` no longer share a hash slot with a pair
+  of fields. In native code `Set` is 1.43 times as fast on an unobserved source, 1.84 times when
+  the value is unchanged, and `Update` 1.14 times. Interpreted: 1.04, 1.10 and 1.02 times
+  (Apple M1, Lune 0.11.2, median of 3 processes).
+- Looking up a cleanup's `Destroy` or `Disconnect` no longer creates a closure. Scopes full of
+  connections are created and destroyed 1.2 times as fast in both modes.
+
 ## 0.1.1 - 29 December 2026
 
 - Report public validation errors at the caller, including invalid equality
