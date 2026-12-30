@@ -2,7 +2,7 @@
 
 All notable changes to Fluere are documented here.
 
-## Unreleased
+## 0.1.2 - 29 December 2026
 
 - Renamed two private fields so that `Set` and `Update` no longer share a hash slot with a pair
   of fields. In native code `Set` is 1.43 times as fast on an unobserved source, 1.84 times when
