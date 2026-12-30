@@ -622,13 +622,16 @@ local function invokeCleanup(item: any)
 end
 
 local function invokeCleanupSafe(item: any)
-	-- Reads made while cleaning up must not subscribe whoever triggered it.
+	-- Reads made while cleaning up must not subscribe whoever triggered it, and what the
+	-- cleanup creates must not belong to them.
 	local prevSub = activeSub
 	local prevIdx = activeTrackIndex
 	local prevSeen = activeSeen
+	local prevOwner = activeOwner
 	activeSub = nil
 	activeTrackIndex = 0
 	activeSeen = nil
+	activeOwner = nil
 
 	local ok, err
 	if type(item) == "function" then
@@ -640,6 +643,7 @@ local function invokeCleanupSafe(item: any)
 	activeSub = prevSub
 	activeTrackIndex = prevIdx
 	activeSeen = prevSeen
+	activeOwner = prevOwner
 	if not ok then
 		warnFn("Fluere cleanup error:", err)
 	end
@@ -788,6 +792,25 @@ function SourceMT:Peek(): any
 	return self._value
 end
 
+-- Calls a source's equality function inside an effect or computed, which its reads must
+-- not subscribe.
+local function equalUntracked(eq: any, prev: any, value: any): any
+	local prevSub = activeSub
+	local prevIdx = activeTrackIndex
+	local prevSeen = activeSeen
+	activeSub = nil
+	activeTrackIndex = 0
+	activeSeen = nil
+	local ok, result = pcall(eq, prev, value)
+	activeSub = prevSub
+	activeTrackIndex = prevIdx
+	activeSeen = prevSeen
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
 -- `Source:Set` for the setter from `signal` and for Update. Returns a runaway loop's
 -- message for them to raise. Set repeats the body: calling this made it 15% to 22%
 -- slower under Lune.
@@ -798,7 +821,8 @@ local function write(src: any, value: any): string?
 	local prev = src._value
 	local eq = src._isEqual
 	if eq then
-		if eq(prev, value) then
+		local same = if activeSub == nil then eq(prev, value) else equalUntracked(eq, prev, value)
+		if same then
 			return nil
 		end
 	elseif prev == value or (prev ~= prev and value ~= value) then
@@ -820,7 +844,8 @@ function SourceMT:Set(value: any)
 	local prev = self._value
 	local eq = self._isEqual
 	if eq then
-		if eq(prev, value) then
+		local same = if activeSub == nil then eq(prev, value) else equalUntracked(eq, prev, value)
+		if same then
 			return
 		end
 	elseif prev == value or (prev ~= prev and value ~= value) then
@@ -1120,8 +1145,7 @@ end
 
 function ScopeMT:Effect(fn: () -> (() -> ())?): any
 	if type(fn) ~= "function" then
-		local message = if self._destroyed then "Fluere: Scope:Effect expects a function" else "Fluere.effect expects a function"
-		error(message, 2)
+		error("Fluere: Scope:Effect expects a function", 2)
 	end
 	if self._destroyed then
 		return DEAD_EFFECT

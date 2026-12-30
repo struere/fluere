@@ -505,5 +505,60 @@ do
 	index:Destroy()
 end
 
+-- A cleanup runs outside the effect that triggered it: what it creates is not theirs.
+do
+	local warnings = {}
+	local F = load(warnings)
+	local source = F.source(0)
+	local runs, inner = 0, nil :: any
+	local other = F.scope(function(scope)
+		scope:Add(function()
+			inner = F.effect(function()
+				source:Get()
+				runs += 1
+			end)
+		end)
+		scope:Add(function() F.onCleanup(function() end) end)
+		return scope
+	end)
+	local outer = F.effect(function() other:Destroy() end)
+	assert(#warnings == 1 and string.find(warnings[1], "must be called inside an effect or scope", 1, true))
+	outer:Destroy()
+	source:Set(1)
+	assert(runs == 2, "the effect outlives the one that ran the cleanup")
+	inner:Destroy()
+end
+
+-- An equality function that reads another source does not subscribe the writer.
+do
+	local F = load()
+	local tolerance, target = F.source(0), nil :: any
+	target = F.source(0, function(a, b) return math.abs(a - b) <= tolerance:Get() end)
+	local _, setSignal = F.signal(0, function(a, b) return math.abs(a - b) <= tolerance:Get() end)
+	local runs = 0
+	local effect = F.effect(function()
+		runs += 1
+		target:Set(runs)
+		target:Update(function(value) return value + 1 end)
+		setSignal(runs)
+	end)
+	tolerance:Set(1)
+	assert(runs == 1, "equality reads must not be tracked")
+	effect:Destroy()
+
+	-- Its errors reach the writer, and tracking resumes after them.
+	local broken = F.source(0, function() error("no order", 0) end)
+	local seen = 0
+	local watcher = F.effect(function()
+		local ok, err = pcall(broken.Set, broken, 1)
+		assert(not ok and err == "no order")
+		tolerance:Get()
+		seen += 1
+	end)
+	tolerance:Set(2)
+	assert(seen == 2, "reads after a failed write are tracked")
+	watcher:Destroy()
+end
+
 finished()
 print("lifecycle and gc spec passed")

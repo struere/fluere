@@ -11,6 +11,11 @@ All notable changes to Fluere are documented here.
 - Looking up a cleanup's `Destroy` or `Disconnect` no longer creates a closure. Scopes full of
   connections are created and destroyed 1.2 times as fast in both modes.
 
+- Fixed `onCleanup`, and effects, computeds and scopes created inside a cleanup, attaching to
+  whichever effect or scope happened to trigger that cleanup.
+- Fixed reads inside a source's `equals` function subscribing the effect or computed that writes to it.
+- `Scope:Effect` names itself in its argument error instead of `Fluere.effect`.
+
 ## 0.1.1 - 29 December 2026
 
 - Report public validation errors at the caller, including invalid equality

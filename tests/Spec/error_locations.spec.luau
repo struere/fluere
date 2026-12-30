@@ -75,7 +75,7 @@ expectError("Fluere: Scope:Add expects a function, Destroy-able, or Disconnect-a
 	scope:Add({ Destroy = true })
 end)
 
-expectError("Fluere.effect expects a function", function()
+expectError("Fluere: Scope:Effect expects a function", function()
 	expectedLine = debug.info(1, "l") + 1
 	scope:Effect(false)
 end)
